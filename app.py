@@ -201,6 +201,17 @@ def game_configure():
     return jsonify({"ok": True, "config": game.get_config()})
 
 
+@app.route("/game/mode", methods=["POST"])
+def game_mode():
+    """Switch between normal and game mode. JSON: {"enabled": true|false}"""
+    data    = request.get_json(force=True)
+    enabled = data.get("enabled") if isinstance(data, dict) else None
+    if not isinstance(enabled, bool):
+        return jsonify({"ok": False, "message": "'enabled' must be true or false."}), 400
+    game.set_game_mode(enabled)
+    return jsonify({"ok": True, "status": game.get_status()})
+
+
 @app.route("/game/start", methods=["POST"])
 def game_start():
     """Start (or restart) the game with the currently configured settings."""

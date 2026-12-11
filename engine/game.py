@@ -111,6 +111,36 @@ def _next_player() -> tuple[int, str]:
     return _player_counter, f"Player {_player_counter}"
 
 
+def _clear_round():
+    """Forget the previous round's results.  Must be called while holding _lock."""
+    global winners, _player_counter
+    winners         = []
+    _player_counter = 0
+    _recently_gone.clear()
+    _status_by_name.clear()
+
+
+def _reset_players():
+    """
+    Prepare everyone currently in view for the current mode.
+
+    Game mode: all alive, numbered 1..N.  Normal mode: no numbers or game
+    status.  Recognised face names are kept.  Must be called while holding _lock.
+    """
+    for p in players.values():
+        has_face_name      = p["name"] and not p["name"].startswith("Player")
+        p["status"]        = "alive"
+        p["movement"]      = 0.0
+        p["freeze_anchor"] = None
+        if game_mode_enabled:
+            num, pname         = _next_player()
+            p["player_number"] = num
+        else:
+            p["player_number"], pname = 0, ""
+        if not has_face_name:
+            p["name"] = pname
+
+
 def _end_game_inner():
     """Mark surviving players as winners.  Must be called while holding _lock."""
     global game_active, freeze_mode, current_phase
@@ -227,9 +257,15 @@ def set_game_mode(enabled: bool):
             game_active       = False
             freeze_mode       = False
             current_phase     = "idle"
+            _clear_round()
+            _reset_players()
     else:
         with _lock:
+            if game_mode_enabled:
+                return          # already on – don't disturb a running game
             game_mode_enabled = True
+            _clear_round()
+            _reset_players()
 
 
 def configure(
@@ -252,8 +288,8 @@ def configure(
 
 def start_game():
     """Launch the game (game_mode must already be enabled)."""
-    global game_active, game_ends_at, freeze_mode, current_phase, winners
-    global _timer_thread, _player_counter
+    global game_active, game_ends_at, freeze_mode, current_phase
+    global _timer_thread
 
     if not game_mode_enabled:
         set_game_mode(True)
@@ -267,14 +303,10 @@ def start_game():
         game_active     = True
         freeze_mode     = False
         current_phase   = "moving"
-        winners         = []
-        _player_counter = 0
-        _recently_gone.clear()
-        _status_by_name.clear()
+        _clear_round()
         game_ends_at = (time.time() + _cfg.total_duration
                         if _cfg.total_duration > 0 else 0.0)
-        for p in players.values():
-            p["status"] = "alive"
+        _reset_players()
 
     _timer_thread = threading.Thread(
         target=_timer_loop, daemon=True, name="game-timer"
@@ -291,7 +323,7 @@ def set_freeze(enabled: bool):
 
 def reset():
     """Full reset — stops timer, clears all game state, keeps mode setting."""
-    global freeze_mode, game_active, current_phase, winners, _player_counter
+    global freeze_mode, game_active, current_phase
 
     _stop_timer.set()
     if _timer_thread and _timer_thread.is_alive():
@@ -302,15 +334,8 @@ def reset():
         freeze_mode     = False
         game_active     = False
         current_phase   = "idle"
-        winners         = []
-        _player_counter = 0
-        _recently_gone.clear()
-        _status_by_name.clear()
-        for p in players.values():
-            p["status"]        = "alive"
-            p["player_number"] = 0
-            p["movement"]      = 0.0
-            p["freeze_anchor"] = None
+        _clear_round()
+        _reset_players()
 
 
 def assign_name(track_id: int, name: str):
