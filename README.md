@@ -20,6 +20,7 @@ Real-time people detection, tracking and crowd-safety analysis for webcams, IP c
 | **Face recognition** (optional) | Labels registered people by name |
 | **Voice alerts** | Offline narration and alerts with pyttsx3; Tamil needs a Tamil voice installed on the OS |
 | **Visual modes** | Thermal, X-ray, neon and heatmap views |
+| **Squid Game mode** | Red Light / Green Light game with elimination and a finish line |
 | **Multi-camera** | Several feeds at once, through the REST API |
 
 The anomaly, threat and forecasting features use rules and statistics on top of the YOLO detections; they are not separately trained models.
@@ -112,6 +113,7 @@ Edit `core/config.py`. The main settings are:
 | Analytics | `GET /analytics/crowd`, `/analytics/prediction`, `/analytics/threats`, `/analytics/full` |
 | Zones | `GET /zones`, `POST /zones`, `POST /zones/clear` |
 | Faces | `POST /face/register`, `GET /face/users`, `POST /face/delete` |
+| Game | `POST /game/mode`, `/game/configure`, `/game/start`, `/game/freeze`, `/game/unfreeze`, `/game/reset`, `/game/set_zone`; `GET /game/status`, `/game/config`, `/game/winners` |
 | Multi-camera | `POST /multicam/set_model`, `/multicam/add`, `/multicam/start`, `/multicam/stop`, `/multicam/remove`; `GET /multicam/status`, `/multicam/feed/<cam_id>` |
 
 For multi-camera, call `/multicam/set_model` before starting a feed.
@@ -128,7 +130,6 @@ For multi-camera, call `/multicam/set_model` before starting a feed.
 
 - Fire detection is colour-based, and all thresholds need tuning per camera, so expect false alarms.
 - Accuracy has not been benchmarked.
-- Squid Game mode (Red Light / Green Light) is in progress: the engine exists, but the dashboard switch has no matching API endpoint yet.
 
 ## Team
 

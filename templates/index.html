@@ -1212,10 +1212,16 @@ function applyModeUI(gm){
   if(ptitle)ptitle.textContent=gm?"Players":"Tracked People";
 }
 async function setMode(gm){
+  const prev=isGameMode;
   applyModeUI(gm);
-  await fetch("/game/mode",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:gm})});
-  if(!gm){audio.pause();}
+  try{
+    const r=await fetch("/game/mode",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:gm})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    if(!gm){audio.pause();}
+  }catch(e){console.warn("game mode:",e);applyModeUI(prev);}
 }
+// After a page reload, match whatever mode the server is already in
+fetch("/game/status").then(r=>r.json()).then(g=>applyModeUI(!!g.game_mode_enabled)).catch(()=>{});
 document.getElementById("btn-mode-normal").addEventListener("click",()=>setMode(false));
 document.getElementById("btn-mode-game").addEventListener("click",()=>setMode(true));
 
